@@ -8,7 +8,7 @@ public static class ResponsePrinter
     {
         if (response.Success)
         {
-            Console.WriteLine("Успешно.");
+            Console.WriteLine("Успешно");
             if (response.Data is not null)
                 Console.WriteLine(response.Data.Value.ToString());
         }

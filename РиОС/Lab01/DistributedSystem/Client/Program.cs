@@ -4,14 +4,13 @@ internal class Program
 {
     private static async Task Main(string[] args)
     {
-        Console.WriteLine("=== Car Rental System — Клиент ===");
 
         var client = new RentalClient(host: "127.0.0.1", port: 5000);
 
         try
         {
             await client.ConnectAsync();
-            Console.WriteLine("Подключение к серверу установлено.\n");
+            Console.WriteLine("Подключение к серверу установлено\n");
         }
         catch (Exception ex)
         {
@@ -45,7 +44,7 @@ internal class Program
                         running = false;
                         break;
                     default:
-                        Console.WriteLine("Неизвестный пункт меню, попробуйте снова.");
+                        Console.WriteLine("Неизвестный пункт меню, попробуйте снова");
                         break;
                 }
             }

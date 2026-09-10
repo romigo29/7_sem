@@ -6,7 +6,6 @@ internal class Program
 {
     private static async Task Main(string[] args)
     {
-        Console.WriteLine("=== Car Rental System — Сервер ===");
 
         var repository = new InMemoryRepository();
         repository.SeedTestData();

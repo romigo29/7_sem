@@ -88,7 +88,7 @@ public class RentalBusinessLogic
 		{
 			throw new DomainException(
 				ErrorCode.InvalidInput,
-				"Некорректный диапазон дат аренды.");
+				"Некорректный диапазон дат аренды");
 		}
 
 		var rental = new Rental
@@ -137,15 +137,10 @@ public class RentalBusinessLogic
 
 		if (!int.TryParse(payload.RentalId, out var rentalId))
 		{
-			throw new DomainException(
-				ErrorCode.InvalidInput,
-				"Поле 'RentalId' должно быть корректным числом.");
+			throw new DomainException(ErrorCode.InvalidInput, "Поле 'RentalId' должно быть корректным числом.");
 		}
 
-		var rental = FindOrThrow(
-			_repo.Rentals,
-			r => r.Id == rentalId,
-			"Аренда не найдена.");
+		var rental = FindOrThrow(_repo.Rentals, r => r.Id == rentalId, "Аренда не найдена.");
 
 		if (rental.Status is RentalStatus.Completed or RentalStatus.Cancelled)
 		{
@@ -176,21 +171,19 @@ public class RentalBusinessLogic
 		{
 			throw new DomainException(
 				ErrorCode.InvalidInput,
-				"Поле 'RentalId' должно быть корректным числом.");
+				"Поле 'RentalId' должно быть корректным числом");
 		}
 
 		var rental = FindOrThrow(
 			_repo.Rentals,
 			r => r.Id == rentalId,
-			"Аренда не найдена.");
+			"Аренда не найдена");
 
-		if (rental.Status is not (
-				RentalStatus.Reserved or
-				RentalStatus.Active))
+		if (rental.Status is not (RentalStatus.Reserved or RentalStatus.Active))
 		{
 			throw new DomainException(
 				ErrorCode.InvalidInput,
-				$"Возврат невозможен: аренда в статусе '{rental.Status}'.");
+				$"Возврат невозможен: аренда в статусе '{rental.Status}'");
 		}
 
 		rental.Status = RentalStatus.Completed;
@@ -224,23 +217,16 @@ public class RentalBusinessLogic
 	{
 		try
 		{
-			return request.Payload.Deserialize<T>()
-				   ?? throw new DomainException(
-					   ErrorCode.InvalidInput,
-					   "Пустое тело запроса.");
+			return request.Payload.Deserialize<T>() ??
+				throw new DomainException(ErrorCode.InvalidInput, "Пустое тело запроса");
 		}
 		catch (JsonException)
 		{
-			throw new DomainException(
-				ErrorCode.InvalidInput,
-				"Некорректный формат параметров запроса.");
+			throw new DomainException(ErrorCode.InvalidInput, "Некорректный формат параметров запроса");
 		}
 	}
 
-	private static TEntity FindOrThrow<TEntity>(
-		List<TEntity> source,
-		Func<TEntity, bool> predicate,
-		string notFoundMessage)
+	private static TEntity FindOrThrow<TEntity>(List<TEntity> source, Func<TEntity, bool> predicate, string notFoundMessage)
 	{
 		return source.FirstOrDefault(predicate)
 			   ?? throw new DomainException(

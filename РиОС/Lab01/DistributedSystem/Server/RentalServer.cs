@@ -26,7 +26,7 @@ public class RentalServer
         while (true)
         {
             var tcpClient = await listener.AcceptTcpClientAsync();
-            Console.WriteLine("Клиент подключился.");
+            Console.WriteLine("Клиент подключился");
             _ = HandleClientAsync(tcpClient);
         }
     }
@@ -59,7 +59,7 @@ public class RentalServer
                 await writer.WriteLineAsync(responseJson);
             }
 
-            Console.WriteLine("Клиент отключился.");
+            Console.WriteLine("Клиент отключился");
         }
     }
 }
