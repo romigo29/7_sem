@@ -1,0 +1,25 @@
+{
+  "LastId": 8,
+  "Items": [
+    {
+      "Id": 1,
+      "Value": "value1"
+    },
+    {
+      "Id": 2,
+      "Value": "value2"
+    },
+    {
+      "Id": 3,
+      "Value": "value3"
+    },
+    {
+      "Id": 5,
+      "Value": "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0447\u0435\u0440\u0435\u0437 Postman"
+    },
+    {
+      "Id": 7,
+      "Value": "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0447\u0435\u0440\u0435\u0437 Postman"
+    }
+  ]
+}
