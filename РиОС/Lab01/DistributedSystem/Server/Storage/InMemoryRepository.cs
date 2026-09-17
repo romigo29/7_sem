@@ -23,13 +23,23 @@ public class InMemoryRepository
             new Car { Id = 3, Make = "Volkswagen", Model = "Golf", Year = 2021, LicensePlate = "3CC 3333", PricePerDay = 32m, LocationId = brno.Id, IsAvailable = true },
         });
 
-        Customers.Add(new Customer
+        Customers.AddRange(new[]
         {
+            new Customer {
             Id = 1,
             FullName = "Jan Novak",
             Email = "jan.novak@example.com",
             Phone = "+420111222333",
             DriverLicenseNumber = "DL123456"
-        });
+            },
+        new Customer
+        {
+            Id = 2,
+            FullName = "Jan Novak",
+            Email = "jan.novak@example.com",
+            Phone = "+420111222333",
+            DriverLicenseNumber = "DL123456"
+        },}
+		);
     }
 }

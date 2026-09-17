@@ -9,15 +9,22 @@ namespace CarRentalSystem.Server;
 public class RentalBusinessLogic
 {
 	private readonly InMemoryRepository _repo;
+	private readonly TimeSpan _raceConditionDelay;
 
 	public event Action<Car>? CarReserved;
 	public event Action<Rental>? RentalCreated;
 	public event Action<Rental>? RentalCancelled;
 	public event Action<Rental>? CarReturned;
+	/// <summary>
+	/// Сигнал для наблюдения за моментом, когда запрос на создание аренды
+	/// прошёл проверку и начал выполняться. Не изменяет бизнес-состояние.
+	/// </summary>
+	public event Action<Request>? CreateRentalProcessingStarted;
 
-	public RentalBusinessLogic(InMemoryRepository repo)
+	public RentalBusinessLogic(InMemoryRepository repo, TimeSpan? raceConditionDelay = null)
 	{
 		_repo = repo;
+		_raceConditionDelay = raceConditionDelay ?? TimeSpan.FromSeconds(10);
 	}
 
 	public Response SearchCar(Request request)
@@ -25,7 +32,6 @@ public class RentalBusinessLogic
 		var payload = Deserialize<SearchCarPayload>(request);
 
 		var results = _repo.Cars
-			.Where(c => c.IsAvailable)
 			.Where(c => string.IsNullOrWhiteSpace(payload.City)
 						|| _repo.Locations.Any(l =>
 							l.Id == c.LocationId &&
@@ -37,7 +43,10 @@ public class RentalBusinessLogic
 		return Ok(request, results);
 	}
 
-	public Response CreateRental(Request request)
+	public Response CreateRental(Request request) =>
+		CreateRentalAsync(request).GetAwaiter().GetResult();
+
+	public async Task<Response> CreateRentalAsync(Request request)
 	{
 		var payload = Deserialize<CreateRentalPayload>(request);
 
@@ -45,14 +54,14 @@ public class RentalBusinessLogic
 		{
 			throw new DomainException(
 				ErrorCode.InvalidInput,
-				"Поле 'CarId' должно быть корректным числом.");
+				"Поле 'CarId' должно быть корректным числом");
 		}
 
 		if (!int.TryParse(payload.CustomerId, out var customerId))
 		{
 			throw new DomainException(
 				ErrorCode.InvalidInput,
-				"Поле 'CustomerId' должно быть корректным числом.");
+				"Поле 'CustomerId' должно быть корректным числом");
 		}
 
 		var car = FindOrThrow(
@@ -60,36 +69,43 @@ public class RentalBusinessLogic
 			c => c.Id == carId,
 			"Автомобиль не найден.");
 
-		if (!car.IsAvailable)
-		{
-			throw new DomainException(
-				ErrorCode.InvalidInput,
-				"Автомобиль уже забронирован.");
-		}
-
 		var customer = FindOrThrow(
 			_repo.Customers,
 			c => c.Id == customerId,
-			"Клиент не найден.");
+			"Клиент не найден");
 
-		if (!DateTime.TryParse(
+		if (!DateTime.TryParseExact(
 				payload.StartDate,
+				"dd.MM.yyyy",
 				CultureInfo.InvariantCulture,
 				DateTimeStyles.None,
 				out var startDate)
 			||
-			!DateTime.TryParse(
+			!DateTime.TryParseExact(
 				payload.EndDate,
+				"dd.MM.yyyy",
 				CultureInfo.InvariantCulture,
 				DateTimeStyles.None,
 				out var endDate)
 			||
-			endDate <= startDate)
+			endDate < startDate)
 		{
 			throw new DomainException(
 				ErrorCode.InvalidInput,
 				"Некорректный диапазон дат аренды");
 		}
+
+		if (HasConflictingRental(car.Id, startDate, endDate))
+		{
+			throw new DomainException(
+				ErrorCode.InvalidInput,
+				"Автомобиль уже забронирован на выбранный период");
+		}
+
+		CreateRentalProcessingStarted?.Invoke(request);
+
+		//намеренная пауза
+		await Task.Delay(_raceConditionDelay);
 
 		var rental = new Rental
 		{
@@ -105,7 +121,7 @@ public class RentalBusinessLogic
 			Status = RentalStatus.Reserved
 		};
 
-		var days = Math.Max(1, (endDate - startDate).Days);
+		var days = (endDate - startDate).Days + 1;
 
 		var payment = new Payment
 		{
@@ -119,8 +135,6 @@ public class RentalBusinessLogic
 		};
 
 		rental.PaymentId = payment.Id;
-
-		car.IsAvailable = false;
 
 		_repo.Rentals.Add(rental);
 		_repo.Payments.Add(payment);
@@ -137,26 +151,19 @@ public class RentalBusinessLogic
 
 		if (!int.TryParse(payload.RentalId, out var rentalId))
 		{
-			throw new DomainException(ErrorCode.InvalidInput, "Поле 'RentalId' должно быть корректным числом.");
+			throw new DomainException(ErrorCode.InvalidInput, "Поле 'RentalId' должно быть корректным числом");
 		}
 
-		var rental = FindOrThrow(_repo.Rentals, r => r.Id == rentalId, "Аренда не найдена.");
+		var rental = FindOrThrow(_repo.Rentals, r => r.Id == rentalId, "Аренда не найдена");
 
 		if (rental.Status is RentalStatus.Completed or RentalStatus.Cancelled)
 		{
 			throw new DomainException(
 				ErrorCode.InvalidInput,
-				$"Аренду в статусе '{rental.Status}' отменить нельзя.");
+				$"Аренду в статусе '{rental.Status}' отменить нельзя");
 		}
 
 		rental.Status = RentalStatus.Cancelled;
-
-		var car = _repo.Cars.FirstOrDefault(c => c.Id == rental.CarId);
-
-		if (car is not null)
-		{
-			car.IsAvailable = true;
-		}
 
 		RentalCancelled?.Invoke(rental);
 
@@ -189,13 +196,6 @@ public class RentalBusinessLogic
 		rental.Status = RentalStatus.Completed;
 		rental.ActualReturnDate = DateTime.UtcNow;
 
-		var car = _repo.Cars.FirstOrDefault(c => c.Id == rental.CarId);
-
-		if (car is not null)
-		{
-			car.IsAvailable = true;
-		}
-
 		if (rental.PaymentId is int paymentId)
 		{
 			var payment = _repo.Payments
@@ -224,6 +224,14 @@ public class RentalBusinessLogic
 		{
 			throw new DomainException(ErrorCode.InvalidInput, "Некорректный формат параметров запроса");
 		}
+	}
+
+	private bool HasConflictingRental(int carId, DateTime startDate, DateTime endDate)
+	{
+		return _repo.Rentals.Any(rental =>
+			rental.CarId == carId &&
+			rental.Status is RentalStatus.Reserved or RentalStatus.Active &&
+			startDate <= rental.EndDate && rental.StartDate <= endDate);
 	}
 
 	private static TEntity FindOrThrow<TEntity>(List<TEntity> source, Func<TEntity, bool> predicate, string notFoundMessage)

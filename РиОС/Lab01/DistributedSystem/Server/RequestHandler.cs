@@ -7,12 +7,21 @@ public class RequestHandler
 {
     private readonly RentalBusinessLogic _businessLogic;
 
+    public event Action<Request>? CreateRentalProcessingStarted
+    {
+        add => _businessLogic.CreateRentalProcessingStarted += value;
+        remove => _businessLogic.CreateRentalProcessingStarted -= value;
+    }
+
     public RequestHandler(RentalBusinessLogic businessLogic)
     {
         _businessLogic = businessLogic;
     }
 
     public Response Handle(string rawJson)
+        => HandleAsync(rawJson).GetAwaiter().GetResult();
+
+    public async Task<Response> HandleAsync(string rawJson)
     {
         Request? request;
         try
@@ -41,20 +50,25 @@ public class RequestHandler
 
         try
         {
-            return request.Operation switch
+            switch (request.Operation)
             {
-                OperationType.SearchCar => _businessLogic.SearchCar(request),
-                OperationType.CreateRental => _businessLogic.CreateRental(request),
-                OperationType.CancelRental => _businessLogic.CancelRental(request),
-                OperationType.ReturnCar => _businessLogic.ReturnCar(request),
-                _ => new Response
-                {
-                    RequestId = request.RequestId,
-                    Success = false,
-                    Error = ErrorCode.UnknownOperation,
-                    ErrorMessage = $"Операция '{request.Operation}' не поддерживается"
-                }
-            };
+                case OperationType.SearchCar:
+                    return _businessLogic.SearchCar(request);
+                case OperationType.CreateRental:
+                    return await _businessLogic.CreateRentalAsync(request);
+                case OperationType.CancelRental:
+                    return _businessLogic.CancelRental(request);
+                case OperationType.ReturnCar:
+                    return _businessLogic.ReturnCar(request);
+                default:
+                    return new Response
+                    {
+                        RequestId = request.RequestId,
+                        Success = false,
+                        Error = ErrorCode.UnknownOperation,
+                        ErrorMessage = $"Операция '{request.Operation}' не поддерживается"
+                    };
+            }
         }
         catch (DomainException ex)
         {
