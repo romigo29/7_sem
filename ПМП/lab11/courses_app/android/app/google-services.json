@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "70914763771",
+    "firebase_url": "https://courseapp-8412e-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "courseapp-8412e",
+    "storage_bucket": "courseapp-8412e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:70914763771:android:54f159b4cd42dde6b6795e",
+        "android_client_info": {
+          "package_name": "com.example.courses_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "70914763771-uduumhvh6u6f1rm2idg81p9gbi7gks1j.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.courses_app",
+            "certificate_hash": "87438c3bcee377e34065e87728897f4d8b6884ab"
+          }
+        },
+        {
+          "client_id": "70914763771-p5lrhj1he787h1s7b59irabldn71dm0b.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKtZTIn6e_UVQkELEnj2He1q4PCnx28FA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "70914763771-p5lrhj1he787h1s7b59irabldn71dm0b.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "70914763771-k0u4vv32tgu28bv9v14f354965hqlfm2.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.coursesApp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function owner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function admin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    function validProfile(d) {
+      return d.keys().hasAll(['name', 'email', 'role'])
+        && d.keys().hasOnly(['name', 'email', 'role'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 200
+        && d.email is string && d.email.size() <= 320
+        && d.role in ['user', 'admin'];
+    }
+    match /users/{uid} {
+      allow read: if owner(uid);
+      allow create: if owner(uid) && validProfile(request.resource.data)
+        && request.resource.data.role == 'user'
+        && request.resource.data.email == request.auth.token.email;
+      allow update: if owner(uid) && validProfile(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name']);
+    }
+    function validCourse(d, courseId) {
+      return d.keys().hasAll(['id', 'title', 'imagePath', 'price', 'description',
+          'discount', 'rating', 'reviews', 'start', 'daysLeft', 'places', 'lessons',
+          'projects', 'format', 'pace'])
+        && d.keys().hasOnly(['id', 'title', 'imagePath', 'price', 'description',
+          'discount', 'rating', 'reviews', 'start', 'daysLeft', 'places', 'lessons',
+          'projects', 'format', 'pace'])
+        && d.id is int && d.id > 0 && d.id <= 4503599627370496
+        && string(d.id) == courseId
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 500
+        && d.imagePath is string && d.imagePath.size() > 0 && d.imagePath.size() <= 2048
+        && d.description is string && d.description.size() > 0 && d.description.size() <= 20000
+        && d.price is number && d.price >= 0 && d.price <= 1000000000
+        && d.discount is int && d.discount >= 0 && d.discount <= 100
+        && d.rating is number && d.rating >= 0 && d.rating <= 5
+        && d.reviews is int && d.reviews >= 0
+        && d.start is string && d.start.size() <= 200
+        && d.daysLeft is int && d.daysLeft >= 0
+        && d.places is int && d.places >= 0
+        && d.lessons is int && d.lessons >= 0
+        && d.projects is int && d.projects >= 0
+        && d.format is string && d.format.size() <= 200
+        && d.pace is string && d.pace.size() <= 200;
+    }
+    match /courses/{courseId} {
+      allow read: if signedIn();
+      allow create: if admin() && validCourse(request.resource.data, courseId);
+      allow update: if admin() && validCourse(request.resource.data, courseId)
+        && request.resource.data.id == resource.data.id;
+      allow delete: if admin();
+    }
+    function validFavoriteData(d) {
+      return d.keys().hasAll(['courseIds'])
+        && d.keys().hasOnly(['courseIds'])
+        && d.courseIds is list
+        && d.courseIds.size() <= 10000
+        && d.courseIds.toSet().size() == d.courseIds.size();
+    }
+    function validCourseId(id) {
+      return id is int && id > 0 && id <= 4503599627370496;
+    }
+    function validFavoriteChange(before, after) {
+      let added = after.removeAll(before);
+      let removed = before.removeAll(after);
+      return added.size() + removed.size() <= 1
+        && (added.size() == 0 || (validCourseId(added[0])
+          && exists(/databases/$(database)/documents/courses/$(string(added[0])))))
+        && (removed.size() == 0 || validCourseId(removed[0]));
+    }
+    match /favorites/{uid} {
+      allow read, delete: if owner(uid);
+      allow create: if owner(uid) && validFavoriteData(request.resource.data)
+        && validFavoriteChange([], request.resource.data.courseIds);
+      allow update: if owner(uid) && validFavoriteData(request.resource.data)
+        && resource.data.courseIds is list
+        && validFavoriteChange(resource.data.courseIds, request.resource.data.courseIds);
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
